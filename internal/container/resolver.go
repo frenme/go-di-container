@@ -36,7 +36,12 @@ func (c *Container) resolve(typ reflect.Type) (reflect.Value, error) {
 	}
 	c.mu.RUnlock()
 
-	results := provider.Constructor.Call([]reflect.Value{})
+	args, err := c.resolveDependencies(provider.Constructor.Type())
+	if err != nil {
+		return reflect.Value{}, err
+	}
+
+	results := provider.Constructor.Call(args)
 	instance := results[0]
 
 	if provider.Lifecycle == Singleton {
@@ -46,4 +51,20 @@ func (c *Container) resolve(typ reflect.Type) (reflect.Value, error) {
 	}
 
 	return instance, nil
+}
+
+func (c *Container) resolveDependencies(constructorType reflect.Type) ([]reflect.Value, error) {
+	numArgs := constructorType.NumIn()
+	args := make([]reflect.Value, numArgs)
+
+	for i := 0; i < numArgs; i++ {
+		argType := constructorType.In(i)
+		arg, err := c.resolve(argType)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve dependency %v: %w", argType, err)
+		}
+		args[i] = arg
+	}
+
+	return args, nil
 }
