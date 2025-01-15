@@ -5,24 +5,61 @@ import (
 	"godi/pkg/godi"
 )
 
-type SimpleService struct {
-	Name string
+type Config struct {
+	DatabaseURL string
+	Port        int
 }
 
-func NewSimpleService() *SimpleService {
-	return &SimpleService{Name: "SimpleService"}
+type Database struct {
+	URL string
+}
+
+type UserRepository struct {
+	db *Database
+}
+
+type UserService struct {
+	repo *UserRepository
+}
+
+func NewConfig() *Config {
+	return &Config{
+		DatabaseURL: "postgres://localhost:5432/mydb",
+		Port:        8080,
+	}
+}
+
+func NewDatabase(cfg *Config) *Database {
+	return &Database{
+		URL: cfg.DatabaseURL,
+	}
+}
+
+func NewUserRepository(db *Database) *UserRepository {
+	return &UserRepository{
+		db: db,
+	}
+}
+
+func NewUserService(repo *UserRepository) *UserService {
+	return &UserService{
+		repo: repo,
+	}
 }
 
 func main() {
 	container := godi.New()
-	
-	container.Provide(NewSimpleService)
-	
-	var service *SimpleService
-	err := container.Resolve(&service)
+
+	container.Provide(NewConfig)
+	container.Provide(NewDatabase)
+	container.Provide(NewUserRepository)
+	container.Provide(NewUserService)
+
+	var userService *UserService
+	err := container.Resolve(&userService)
 	if err != nil {
 		panic(err)
 	}
-	
-	fmt.Printf("Service created: %s\n", service.Name)
+
+	fmt.Printf("UserService created with DB URL: %s\n", userService.repo.db.URL)
 }
