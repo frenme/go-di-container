@@ -24,6 +24,11 @@ func (c *Container) Resolve(target interface{}) error {
 func (c *Container) resolve(typ reflect.Type) (reflect.Value, error) {
 	c.mu.RLock()
 	
+	if c.building[typ] {
+		c.mu.RUnlock()
+		return reflect.Value{}, fmt.Errorf("circular dependency detected for type %v", typ)
+	}
+
 	if instance, exists := c.instances[typ]; exists {
 		c.mu.RUnlock()
 		return instance, nil
@@ -35,6 +40,16 @@ func (c *Container) resolve(typ reflect.Type) (reflect.Value, error) {
 		return reflect.Value{}, fmt.Errorf("no provider found for type %v", typ)
 	}
 	c.mu.RUnlock()
+
+	c.mu.Lock()
+	c.building[typ] = true
+	c.mu.Unlock()
+
+	defer func() {
+		c.mu.Lock()
+		delete(c.building, typ)
+		c.mu.Unlock()
+	}()
 
 	args, err := c.resolveDependencies(provider.Constructor.Type())
 	if err != nil {
