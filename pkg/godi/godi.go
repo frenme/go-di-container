@@ -2,6 +2,7 @@ package godi
 
 import (
 	"godi/internal/container"
+	"reflect"
 )
 
 type Container = container.Container
@@ -14,4 +15,14 @@ const (
 
 func New() *Container {
 	return container.New()
+}
+
+func TypeOf[T any]() reflect.Type {
+	var zero T
+	return reflect.TypeOf(zero)
+}
+
+func TypeOfPtr[T any]() reflect.Type {
+	var zero *T
+	return reflect.TypeOf(zero).Elem()
 }
