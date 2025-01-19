@@ -62,4 +62,15 @@ func main() {
 	}
 
 	fmt.Printf("UserService created with DB URL: %s\n", userService.repo.db.URL)
+
+	service2, err := container.ResolveByType(godi.TypeOf[*UserService]())
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Printf("Same instance? %t\n", userService == service2.(*UserService))
+
+	container.Invoke(func(cfg *Config, db *Database) {
+		fmt.Printf("Invoked with Config.Port: %d, DB.URL: %s\n", cfg.Port, db.URL)
+	})
 }
